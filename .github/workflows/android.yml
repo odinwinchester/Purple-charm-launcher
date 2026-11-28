@@ -149,7 +149,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Purple-Charm-v14-RECOVERY-v16-OFFICIAL
-          path: dist/Purple-Charm-v14-OFFICIAL-RELEASE.apk
+          path: dist/Purple-Charm-v14-RECOVERY-v16-OFFICIAL.apk
           if-no-files-found: error
       - name: Apagar chave e senha temporárias
         if: always()
