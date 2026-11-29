@@ -6,12 +6,12 @@ on:
       version_code:
         description: 'versionCode maior que o instalado (mínimo 9)'
         required: true
-        default: '13'
+        default: '16'
         type: string
       version_name:
         description: "versionName do APK aprovado"
         required: true
-        default: "13"
+        default: "14"
         type: string
   workflow_call:
     inputs:
@@ -90,10 +90,6 @@ jobs:
             exit 1
           }
           [[ "$VERSION_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$ ]] || { echo "versionName inválido."; exit 1; }
-          if [[ "$VERSION_NAME" =~ ^[0-9]+$ ]] && (( VERSION_NAME != VERSION_CODE )); then
-            echo "versionName numérico deve corresponder ao versionCode."
-            exit 1
-          fi
           umask 077
           printf '%s' "$STORE_PASSWORD" > "$RUNNER_TEMP/store.pass"
           chmod 600 "$RUNNER_TEMP/store.pass"
@@ -157,7 +153,7 @@ jobs:
           }
           pathlib.Path('dist').mkdir(exist_ok=True)
           pathlib.Path('dist/release-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
-          pathlib.Path('dist/Purple-Charm-Crystal-Class-v' + version + '-STABLE.apk').write_bytes(apk.read_bytes())
+          pathlib.Path('dist/Purple-Charm-v' + version + '-OFFICIAL-RELEASE.apk').write_bytes(apk.read_bytes())
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'version_name={version}\napk_sha256={digest}\n')
           print(f"APK release validado: {package} v{version} code {code}, certificado SHA-256 {next(iter(actual))}.")

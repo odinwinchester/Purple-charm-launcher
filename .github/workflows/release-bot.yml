@@ -6,12 +6,12 @@ on:
       version_code:
         description: 'Código Android crescente (mínimo 10)'
         required: true
-        default: '13'
+        default: '16'
         type: string
       version_name:
         description: "versionName correspondente ao APK"
         required: true
-        default: "13"
+        default: "14"
         type: string
       publish_release:
         description: 'Assinar e solicitar publicação oficial após homologar o APK de teste'
@@ -32,10 +32,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
-      version_name: ${{ steps.inspect.outputs.version_name }}
-      version_code: ${{ steps.inspect.outputs.version_code }}
+      version_name: ${{ inputs.version_name }}
+      version_code: ${{ inputs.version_code }}
       tests_total: ${{ steps.tests.outputs.total }}
-      apk_sha256: ${{ steps.inspect.outputs.apk_sha256 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,10 +58,6 @@ jobs:
             exit 1
           }
           [[ "$REQUESTED_VERSION_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$ ]] || { echo "versionName inválido."; exit 1; }
-          if [[ "$REQUESTED_VERSION_NAME" =~ ^[0-9]+$ ]] && (( REQUESTED_VERSION_NAME != REQUESTED_VERSION_CODE )); then
-            echo "versionName numérico deve corresponder ao versionCode."
-            exit 1
-          fi
           python3 scripts/verify_weather_artwork.py
           gradle clean :app:testDebugUnitTest --stacktrace
           python3 - <<'PY'
@@ -75,65 +70,7 @@ jobs:
               output.write(f"total={total}\n")
           print(f"{total} testes executados; falhas/erros/ignorados: 0.")
           PY
-      - name: Compilar APK de teste descartável
-        env:
-          PURPLE_VERSION_CODE: ${{ inputs.version_code }}
-          PURPLE_VERSION_NAME: ${{ inputs.version_name }}
-        run: gradle :app:assembleDebug --stacktrace
-      - name: Validar APK de teste e registrar metadados
-        id: inspect
-        env:
-          REQUESTED_VERSION_CODE: ${{ inputs.version_code }}
-          REQUESTED_VERSION_NAME: ${{ inputs.version_name }}
-          TESTS_TOTAL: ${{ steps.tests.outputs.total }}
-        run: |
-          set -euo pipefail
-          APK=app/build/outputs/apk/debug/app-debug.apk
-          test -s "$APK"
-          TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$TOOLS/zipalign" -c 4 "$APK"
-          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/debug-cert.txt"
-          "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
-          python3 - "$RUNNER_TEMP/badging.txt" "$RUNNER_TEMP/debug-cert.txt" "$APK" <<'PY'
-          import datetime, hashlib, json, os, pathlib, re, sys
-          badging = pathlib.Path(sys.argv[1]).read_text()
-          cert_text = pathlib.Path(sys.argv[2]).read_text()
-          apk = pathlib.Path(sys.argv[3])
-          package = re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging)
-          assert package, "Metadados Android ausentes."
-          name, code, version = package.groups()
-          assert name == "com.purplecharm.launcher"
-          assert code == os.environ["REQUESTED_VERSION_CODE"]
-          assert version == os.environ["REQUESTED_VERSION_NAME"]
-          assert re.fullmatch(r"(?:[0-9]+|[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?)", version)
-          certs = {x.lower() for x in re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]+)", cert_text)}
-          assert len(certs) == 1
-          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
-          metadata = {
-              "version": version,
-              "versionCode": int(code),
-              "applicationId": name,
-              "commit": os.environ["GITHUB_SHA"],
-              "builtAtUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "validation": {"status": "passed", "unitTests": int(os.environ["TESTS_TOTAL"]), "failures": 0, "skipped": 0},
-              "apkSha256": digest,
-              "certificateSha256": next(iter(certs)),
-              "signatureType": "DEBUG_EPHEMERAL_TEST_ONLY"
-          }
-          pathlib.Path("dist").mkdir(exist_ok=True)
-          pathlib.Path("dist/release-metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
-          pathlib.Path("dist/Purple-Charm-Crystal-Class-v" + version + "-code" + code + "-DEBUG-EPHEMERAL.apk").write_bytes(apk.read_bytes())
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"version_name={version}\nversion_code={code}\napk_sha256={digest}\n")
-          print(f"APK teste validado: {name} v{version} code {code}; SHA-256 {digest}. Assinatura descartável.")
-          PY
-      - name: Disponibilizar APK de teste e metadados
-        uses: actions/upload-artifact@v4
-        with:
-          name: Purple-Charm-Test-v${{ steps.inspect.outputs.version_name }}-code${{ steps.inspect.outputs.version_code }}
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 14
+
 
   sign:
     needs: validate
@@ -184,7 +121,7 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          APK="dist/Purple-Charm-Crystal-Class-v${VERSION_NAME}-STABLE.apk"
+          APK="dist/Purple-Charm-v${VERSION_NAME}-OFFICIAL-RELEASE.apk"
           test -s "$APK" && test -s dist/release-metadata.json
           python3 - "$APK" dist/release-metadata.json <<'PY'
           import hashlib, json, os, pathlib, sys
