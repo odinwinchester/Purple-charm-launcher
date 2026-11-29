@@ -175,6 +175,27 @@ class AdditionalWeatherAndroidTest {
         controller.pause().stop().destroy()
     }
 
+    @Test fun restoreWeatherWidgetWidthUsesAllFiveColumnsAndPreservesOtherPreferences() {
+        val p = seed()
+        p.edit().putString("gothic_manual_art", "dia_limpo").putString("pc_columns", "5")
+            .putInt("gothic_widget_span", 1).putInt("gothic_widget_span_lua_noite_chuvosa", 2)
+            .putString("pc_wallpaper_choice", "floral").commit()
+        val folders = p.getString("workspace_folders_v1", null)
+        val cells = p.getString("layout_page_cells_0", null)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        menu(activity)
+        click(ShadowAlertDialog.getLatestAlertDialog(), 10)
+        assertEquals(5, p.getInt("gothic_widget_span", -1))
+        assertEquals(2, p.getInt("gothic_widget_span_lua_noite_chuvosa", -1))
+        assertEquals("floral", p.getString("pc_wallpaper_choice", null))
+        assertEquals(folders, p.getString("workspace_folders_v1", null))
+        assertEquals(cells, p.getString("layout_page_cells_0", null))
+        val editor = views(activity.window.decorView).filterIsInstance<WeatherResizeLayout>().single()
+        val spanField = WeatherResizeLayout::class.java.getDeclaredField("span").apply { isAccessible = true }
+        assertEquals(5, spanField.getInt(editor))
+        controller.pause().stop().destroy()
+    }
     @Test fun homeKeepsRealForecastInsideArtworkWithoutExtraFooterAndDetailsRetainAttribution() {
         val p = seed(); cached("rain_day", 20)
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
