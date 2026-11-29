@@ -81,6 +81,7 @@ jobs:
     with:
       version_code: ${{ inputs.version_code }}
       version_name: ${{ inputs.version_name }}
+    secrets: inherit
 
   publish:
     needs: [validate, sign]
