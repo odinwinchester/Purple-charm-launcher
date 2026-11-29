@@ -140,7 +140,7 @@ jobs:
           print("APK assinado e metadados de validação conferidos.")
           PY
           TAG="v${VERSION_NAME}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release/tag já existe; publicação duplicada bloqueada."
             exit 1
           fi
@@ -157,6 +157,7 @@ jobs:
           <!-- purple-charm-release-approved -->
           EOF
           gh release create "$TAG" "$APK" dist/release-metadata.json \
+            --repo "$GITHUB_REPOSITORY" \
             --title "Purple Charm Crystal Class v${VERSION_NAME}" \
             --notes-file dist/release-notes.md \
             --target "$COMMIT_SHA"
