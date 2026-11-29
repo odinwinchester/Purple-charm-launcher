@@ -33,23 +33,6 @@ jobs:
       - name: Testar arraste, pastas, previsão e layout
         run: gradle clean :app:testDebugUnitTest --stacktrace
 
-      - name: Compilar APK debug para testes de dispositivo
-        run: gradle :app:assembleDebug --stacktrace
-
-      - name: Validar metadados v14 do APK debug
-        if: ${{ github.ref == 'refs/heads/development/v12-continuacao' }}
-        run: |
-          set -euo pipefail
-          TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$TOOLS/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "package: name='com.purplecharm.launcher' versionCode='16' versionName='14'"
-
-      - name: Disponibilizar APK debug
-        uses: actions/upload-artifact@v4
-        with:
-          name: Purple-Charm-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
       - name: Disponibilizar relatórios de testes
         if: always()
         uses: actions/upload-artifact@v4
@@ -140,7 +123,7 @@ jobs:
           fi
           test "$ACTUAL_CERT" = "$EXPECTED_SIGNING_CERT" || { echo "Certificado do APK não corresponde ao certificado oficial esperado."; exit 1; }
           BADGING="$("$SDK_BUILD_TOOLS/aapt" dump badging "$APK")"
-          printf '%s\n' "$BADGING" | grep -q "versionCode='14'" || { echo "versionCode incorreto."; exit 1; }
+          printf '%s\n' "$BADGING" | grep -q "versionCode='16'" || { echo "versionCode incorreto."; exit 1; }
           printf '%s\n' "$BADGING" | grep -q "package: name='com.purplecharm.launcher'" || { echo "applicationId incorreto."; exit 1; }
           printf '%s\n' "$BADGING" | grep -F "versionName='14'" || { echo "versionName incorreto."; exit 1; }
           mkdir -p dist
