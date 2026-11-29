@@ -2282,7 +2282,8 @@ class MainActivity : Activity(), SensorEventListener {
     private fun moonWidgetOptions() {
         SmokeDialogBuilder(this).setTitle("Clima • automático por padrão")
             .setItems(arrayOf("Localização e clima", "Personalizar arte (opcional)",
-                "Restaurar comportamento automático", "Redimensionar com alças", "Ocultar widget", "Sobre as artes", "Ver previsão real", "Atualizar previsão", "Mover widget para página", "Ampliar arte inteira")) { _, which ->
+                "Restaurar comportamento automático", "Redimensionar com alças", "Ocultar widget", "Sobre as artes", "Ver previsão real", "Atualizar previsão", "Mover widget para página", "Ampliar arte inteira",
+                "Restaurar largura completa (${horizontalIconColumns()} colunas)")) { _, which ->
                 when (which) {
                     0 -> gothicWeatherSettings()
                     1 -> SmokeDialogBuilder(this).setTitle("Escolher uma das ${WeatherArtworkCatalog.all.size} artes")
@@ -2319,6 +2320,19 @@ class MainActivity : Activity(), SensorEventListener {
                             val full = Dialog(this)
                             full.setContentView(ImageView(this).apply { setImageDrawable(image.drawable.constantState?.newDrawable(resources)); scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(Color.BLACK); setOnClickListener { full.dismiss() } })
                             full.show(); full.window?.setLayout(-1, -1)
+                        }
+                    }
+                    10 -> {
+                        val art = WeatherArtworkCatalog.all.firstOrNull { it.slug == currentWeatherArtSlug }
+                        if (art == null) {
+                            Toast.makeText(this, "Não foi possível identificar a arte atual", Toast.LENGTH_SHORT).show()
+                        } else {
+                            // Restore the current artwork width; preserve every other app preference.
+                            val spanKey = if (art.panoramic) "gothic_widget_span_${art.slug}" else "gothic_widget_span"
+                            prefs.edit().putInt(spanKey, horizontalIconColumns()).apply()
+                            lastCelestialKey = null
+                            refreshCelestialView()
+                            Toast.makeText(this, "Widget restaurado para ${horizontalIconColumns()} colunas", Toast.LENGTH_SHORT).show()
                         }
                     }
                     6 -> weatherDetails()
