@@ -116,8 +116,8 @@ jobs:
           test "$ACTUAL_CERT" = "$EXPECTED_CERT"
           echo "PURPLE_KEYSTORE_PATH=$RUNNER_TEMP/purple-release.jks" >> "$GITHUB_ENV"
           echo "PURPLE_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "PURPLE_VERSION_CODE=16" >> "$GITHUB_ENV"
-          echo "PURPLE_VERSION_NAME=16" >> "$GITHUB_ENV"
+          echo "PURPLE_VERSION_CODE=14" >> "$GITHUB_ENV"
+          echo "PURPLE_VERSION_NAME=14" >> "$GITHUB_ENV"
           echo "EXPECTED_SIGNING_CERT=$EXPECTED_CERT" >> "$GITHUB_ENV"
       - name: Compilar release com assinatura oficial
         run: gradle :app:assembleRelease --stacktrace
@@ -140,16 +140,16 @@ jobs:
           fi
           test "$ACTUAL_CERT" = "$EXPECTED_SIGNING_CERT" || { echo "Certificado do APK não corresponde ao certificado oficial esperado."; exit 1; }
           BADGING="$("$SDK_BUILD_TOOLS/aapt" dump badging "$APK")"
-          printf '%s\n' "$BADGING" | grep -q "versionCode='16'" || { echo "versionCode incorreto."; exit 1; }
+          printf '%s\n' "$BADGING" | grep -q "versionCode='14'" || { echo "versionCode incorreto."; exit 1; }
           printf '%s\n' "$BADGING" | grep -q "package: name='com.purplecharm.launcher'" || { echo "applicationId incorreto."; exit 1; }
-          printf '%s\n' "$BADGING" | grep -F "versionName='16'" || { echo "versionName incorreto."; exit 1; }
+          printf '%s\n' "$BADGING" | grep -F "versionName='14'" || { echo "versionName incorreto."; exit 1; }
           mkdir -p dist
-          cp "$APK" dist/Purple-Charm-v14-RECOVERY-v16-OFFICIAL.apk
+          cp "$APK" dist/Purple-Charm-v14-OFFICIAL-RELEASE.apk
       - name: Publicar APK oficial
         uses: actions/upload-artifact@v4
         with:
-          name: Purple-Charm-v14-RECOVERY-v16-OFFICIAL
-          path: dist/Purple-Charm-v14-RECOVERY-v16-OFFICIAL.apk
+          name: Purple-Charm-v14-OFFICIAL-RELEASE
+          path: dist/Purple-Charm-v14-OFFICIAL-RELEASE.apk
           if-no-files-found: error
       - name: Apagar chave e senha temporárias
         if: always()
