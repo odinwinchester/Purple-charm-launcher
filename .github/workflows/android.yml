@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$TOOLS/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "package: name='com.purplecharm.launcher' versionCode='14' versionName='14'"
+          "$TOOLS/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "package: name='com.purplecharm.launcher' versionCode='16' versionName='14'"
 
       - name: Disponibilizar APK debug
         uses: actions/upload-artifact@v4
@@ -116,7 +116,7 @@ jobs:
           test "$ACTUAL_CERT" = "$EXPECTED_CERT"
           echo "PURPLE_KEYSTORE_PATH=$RUNNER_TEMP/purple-release.jks" >> "$GITHUB_ENV"
           echo "PURPLE_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "PURPLE_VERSION_CODE=14" >> "$GITHUB_ENV"
+          echo "PURPLE_VERSION_CODE=16" >> "$GITHUB_ENV"
           echo "PURPLE_VERSION_NAME=14" >> "$GITHUB_ENV"
           echo "EXPECTED_SIGNING_CERT=$EXPECTED_CERT" >> "$GITHUB_ENV"
       - name: Compilar release com assinatura oficial
