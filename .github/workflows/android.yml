@@ -129,8 +129,6 @@ jobs:
           test -s "$APK"
           SDK_BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$SDK_BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          # Versoes do Android SDK usam nomes distintos (ex.: "V2 Signer" ou "Signer #1").
-          # Extrair apenas o SHA-256 do certificado; rejeitar duplicatas e resultados invalidos.
           CERT_OUTPUT="$("$SDK_BUILD_TOOLS/apksigner" verify --print-certs "$APK")"
           CERT_DIGESTS="$(printf '%s\n' "$CERT_OUTPUT" | sed -nE 's/^.*[Cc]ertificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+)[[:space:]]*$/\1/p' | tr -d ':' | tr '[:upper:]' '[:lower:]' | sort -u)"
           ACTUAL_CERT="$CERT_DIGESTS"
@@ -149,7 +147,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Purple-Charm-v14-RECOVERY-CODE18
-          path: dist/Purple-Charm-v14-OFFICIAL-RELEASE.apk
+          path: dist/Purple-Charm-v14-RECOVERY-CODE18.apk
           if-no-files-found: error
       - name: Apagar chave e senha temporárias
         if: always()
